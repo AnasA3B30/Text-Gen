@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterable # something similar to a list
 from pathlib import Path
 
 import torch
@@ -10,20 +10,20 @@ class TextGenerationDataset(Dataset):
     def __init__(
         self,
         texts: Iterable[str],
-        vocabulary: dict[str, int],
-        sequence_length: int = 64,
+        vocabulary: dict[str, int], # build later -> ids are saved in vocabulary
+        sequence_length: int = 64, # limit of how long we want our sentence to be
     ) -> None:
         if sequence_length <= 0:
             raise ValueError("sequence_length must be greater than zero")
 
-        token_ids = []
+        token_ids = [] # 1 by 1 all words in all sentences are taken apart -> 1st word -> 1, 2nd -> 2.
         for text in texts:
             words = text.split()
             token_ids.extend(vocabulary.get(word, vocabulary["<unk>"]) for word in words)
-            if words:
-                token_ids.append(vocabulary["<eos>"])
+            if words: # emptiness
+                token_ids.append(vocabulary["<eos>"]) # <EOS> -> End of Sentence
 
-        self.token_ids = torch.tensor(token_ids, dtype=torch.long)
+        self.token_ids = torch.tensor(token_ids, dtype=torch.long) # int8, float16, float 32
         self.sequence_length = sequence_length
 
     def __len__(self) -> int:
@@ -33,9 +33,10 @@ class TextGenerationDataset(Dataset):
         if not 0 <= index < len(self):
             raise IndexError("dataset index out of range")
 
-        start = index * self.sequence_length
-        chunk = self.token_ids[start : start + self.sequence_length + 1]
-        return chunk[:-1], chunk[1:]
+        start = index * self.sequence_length # sentence start
+        chunk = self.token_ids[start : start + self.sequence_length + 1] # splicing list[start:end] entire sentence
+        return chunk[:-1], chunk[1:] # all words except eos, target
+
 
 
 def load_wikitext_datasets(
@@ -61,5 +62,5 @@ def load_wikitext_datasets(
     datasets = {
         split: TextGenerationDataset(data["text"], vocabulary, sequence_length)
         for split, data in raw_datasets.items()
-    }
+    } # datsets['train'], dataset['test'], dataset['val']
     return datasets, vocabulary
